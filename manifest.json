@@ -1,0 +1,17 @@
+{
+  "name": "بنك ما شاء الله",
+  "short_name": "بنك ما شاء الله",
+  "description": "بوابات الأستاذ الحسن أيت لحسن: التربية، الأذكار، القرآن، الدروس، الأدب، والمكتبة الدينية",
+  "start_url": "/bank.mashallah/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#065f46",
+  "icons": [
+    {
+      "src": "logo.png.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
