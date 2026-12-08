@@ -168,5 +168,84 @@ document.getElementById('dt').textContent=h+' - '+g;
 }catch(e){}
 })();
 </script>
+ <!-- زر الجديد التلقائي -->
+<style>
+.navbar{display:flex;gap:8px}
+.navbar #newBtn{background:#e8a020;border-color:#e8a020;color:#111;font-weight:800}
+#newBox{display:none;background:#fff;border:1px solid #d8e0db;border-top:5px solid #1a5c3a;border-radius:8px;margin-bottom:16px;padding:8px 14px;scroll-margin-top:70px}
+#newBox a{display:block;color:#1a5c3a;font-weight:700;text-decoration:none;padding:9px 0;border-bottom:1px dashed #d8e0db}
+#newBox small{display:block;color:#6b7280;font-weight:400}
+</style>
+<script>
+(function(){
+var REPO='mashaallahtarbeyya-cpu/aitlahcen';
+var SITE='https://mashaallahtarbeyya-cpu.github.io/aitlahcen/';
+var API='https://api.github.com/repos/'+REPO+'/commits';
+var KEY='jadid-v1', MAX=8, loading=false;
+
+var btn=document.createElement('button');
+btn.id='newBtn'; btn.textContent='🆕 الجديد';
+document.querySelector('.navbar').appendChild(btn);
+var box=document.createElement('div');
+box.id='newBox';
+var s=document.getElementById('s');
+s.parentNode.insertBefore(box,s);
+
+btn.onclick=function(){
+  if(box.style.display==='block'){box.style.display='none';return;}
+  box.style.display='block';
+  box.scrollIntoView();
+  load();
+};
+
+function getJSON(u){
+  return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json();});
+}
+function read(){
+  try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}
+}
+function show(list){
+  box.textContent=list.length?'':'لا توجد صفحات جديدة حاليًا.';
+  list.forEach(function(x){
+    var a=document.createElement('a'), d=document.createElement('small');
+    a.href=x.url; a.textContent=x.title;
+    d.textContent=new Date(x.date).toLocaleDateString('ar-MA');
+    a.appendChild(d); box.appendChild(a);
+  });
+}
+
+async function load(){
+  var old=read();
+  if(old && Date.now()-old.time<3600000){show(old.list);return;}
+  if(loading)return;
+  loading=true;
+  box.textContent='⏳ جاري البحث عن الجديد...';
+  try{
+    var commits=await getJSON(API+'?per_page=20');
+    var list=[], seen={};
+    for(var i=0;i<commits.length && list.length<MAX;i++){
+      var c=await getJSON(API+'/'+commits[i].sha);
+      for(var f of c.files||[]){
+        var n=f.filename;
+        if(list.length>=MAX || seen[n] || !/\.html$/i.test(n) || /^(index\.html|google)/i.test(n)) continue;
+        if(f.status!=='added' && f.status!=='renamed') continue;
+        seen[n]=true;
+        var url=SITE+n.split('/').map(encodeURIComponent).join('/');
+        var page=await fetch(url);
+        if(!page.ok) continue;
+        var doc=new DOMParser().parseFromString(await page.text(),'text/html');
+        list.push({url:url,title:doc.title.trim()||n,date:c.commit.committer.date});
+      }
+    }
+    try{localStorage.setItem(KEY,JSON.stringify({time:Date.now(),list:list}));}catch(e){}
+    show(list);
+  }catch(e){
+    if(old) show(old.list);
+    else box.textContent='تعذر جلب الجديد الآن، حاول بعد قليل.';
+  }
+  loading=false;
+}
+})();
+</script> 
 </body>
 </html>
